@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Horizon Hotel | Book Your Stay</title>
+<style>
+:root {
+  --navy:#14283e;
+  --gold:#c69b5c;
+  --bg:#f5f6f8;
+  --white:#fff;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:#253347;
+}
+header {
+  background:var(--navy);
+  color:white;
+  padding:20px 7%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.logo {font-size:22px;font-weight:bold}
+.logo span {color:var(--gold)}
+nav {display:flex;gap:22px;align-items:center}
+nav a {color:white;text-decoration:none;font-size:14px}
+nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor:pointer}
+.hero {
+  min-height:420px;
+  background:linear-gradient(#10233780,#102337a8),
+  url('https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600') center/cover;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  color:white;
+  text-align:center;
+  padding:40px 20px;
+}
+.hero h1 {font-size:clamp(32px,5vw,52px);margin-bottom:15px}
+.hero p {font-size:17px}
+.search {
+  background:white;
+  padding:22px;
+  margin:-35px auto 45px;
+  position:relative;
+  width:90%;
+  max-width:1050px;
+  box-shadow:0 8px 30px #0002;
+  border-radius:8px;
+  display:grid;
+  grid-template-columns:repeat(4,1fr) auto;
+  gap:15px;
+}
+.field label {display:block;font-size:12px;color:#687588;margin-bottom:9px}
+.field input,.field select {
+  width:100%;padding:12px;border:1px solid #ddd;border-radius:5px;
+}
+.btn {
+  background:var(--gold);
+  color:white;border:0;padding:13px 20px;
+  border-radius:5px;cursor:pointer;font-weight:bold;
+}
+.btn:hover {background:#a77e46}
+main {max-width:1150px;margin:auto;padding:0 20px 50px}
+.section-title {margin-bottom:25px}
+.section-title h2 {font-size:29px;margin-bottom:8px}
+.section-title p {color:#778}
+.rooms {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:23px;
+}
+.room {
+  background:white;
+  border-radius:9px;
+  overflow:hidden;
+  box-shadow:0 3px 15px #0000000c;
+}
+.room img {width:100%;height:205px;object-fit:cover}
+.room-content {padding:19px}
+.room h3 {margin-bottom:10px}
+.room p {color:#778;font-size:14px;line-height:1.6}
+.room-bottom {
+  display:flex;justify-content:space-between;
+  align-items:center;margin-top:18px;
+}
+.price {color:var(--gold);font-weight:bold;font-size:19px}
+.modal {
+  display:none;position:fixed;inset:0;background:#0009;
+  z-index:10;overflow:auto;padding:25px 12px;
+}
+.modal-content {
+  background:white;max-width:520px;margin:30px auto;
+  padding:27px;border-radius:9px;
+}
+.modal-content h2 {margin-bottom:20px}
+.close {float:right;cursor:pointer;font-size:24px}
+.form-grid {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full {grid-column:1/-1}
+.form-grid label {font-size:13px;display:block;margin-bottom:7px}
+.form-grid input,.form-grid select {
+  width:100%;padding:12px;border:1px solid #ddd;border-radius:5px;
+}
+.form-grid button {width:100%}
+.summary {
+  background:#f5f6f8;padding:15px;border-radius:6px;
+  margin:16px 0;line-height:1.8;
+}
+.booking-item {
+  padding:15px 0;border-bottom:1px solid #ddd;
+  line-height:1.8;font-size:14px;
+}
+.cancel {background:#c94d4d;color:white;border:0;padding:7px 12px;cursor:pointer}
+footer {
+  background:var(--navy);color:white;
+  text-align:center;padding:30px;
+  font-size:13px;line-height:2;
+}
+.notice {font-size:12px;color:#777;margin-top:12px}
+@media(max-width:750px) {
+  .search {grid-template-columns:1fr 1fr}
+  .rooms {grid-template-columns:1fr}
+  nav {gap:10px}
+  nav a {font-size:12px}
+  .form-grid {grid-template-columns:1fr}
+  .form-grid .full {grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GRAND <span>HORIZON</span></div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#rooms">Rooms</a>
+    <a href="#contact">Contact</a>
+    <button onclick="showAdmin()">My Bookings / Admin</button>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <h1>Experience Exceptional Comfort</h1>
+  <p>Your perfect stay begins with us.</p>
+</section>
+
+<div class="search">
+  <div class="field">
+    <label>CHECK-IN</label>
+    <input type="date" id="checkin">
+  </div>
+  <div class="field">
+    <label>CHECK-OUT</label>
+    <input type="date" id="checkout">
+  </div>
+  <div class="field">
+    <label>GUESTS</label>
+    <select id="guests">
+      <option value="1">1 Guest</option>
+      <option value="2" selected>2 Guests</option>
+      <option value="3">3 Guests</option>
+      <option value="4">4 Guests</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>ROOMS</label>
+    <select id="roomCount">
+      <option value="1">1 Room</option>
+      <option value="2">2 Rooms</option>
+      <option value="3">3 Rooms</option>
+    </select>
+  </div>
+  <button class="btn" onclick="searchRooms()">Search</button>
+</div>
+
+<main>
+  <section id="rooms">
+    <div class="section-title">
+      <h2>Our Accommodation</h2>
+      <p>Choose the perfect room for your stay.</p>
+    </div>
+    <div class="rooms" id="roomList"></div>
+  </section>
+</main>
+
+<div class="modal" id="bookingModal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('bookingModal')">&times;</span>
+    <h2>Complete Your Booking</h2>
+    <div class="summary" id="bookingSummary"></div>
+    <form id="bookingForm" class="form-grid">
+      <div class="full">
+        <label>Full Name</label>
+        <input required id="customerName" placeholder="Enter your name">
+      </div>
+      <div>
+        <label>Email Address</label>
+        <input type="email" required id="customerEmail" placeholder="Email">
+      </div>
+      <div>
+        <label>Phone Number</label>
+        <input required id="customerPhone" placeholder="Phone number">
+      </div>
+      <div class="full">
+        <label>Special Requests</label>
+        <input id="requests" placeholder="Optional requests">
+      </div>
+      <div class="full">
+        <button class="btn" type="submit">Confirm Booking</button>
+      </div>
+    </form>
+    <p class="notice">Demo booking only. No payment is collected.</p>
+  </div>
+</div>
+
+<div class="modal" id="adminModal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal('adminModal')">&times;</span>
+    <h2>Booking Management</h2>
+    <p class="notice">Bookings saved in this browser only.</p>
+    <div id="bookingList"></div>
+    <button class="btn" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
+  </div>
+</div>
+
+<footer id="contact">
+  <h3>GRAND HORIZON HOTEL</h3>
+  <p>Luxury • Comfort • Hospitality</p>
+  <p>Email: reservations@example.com</p>
+  <p>© 2026 Grand Horizon Hotel. All rights reserved.</p>
+</footer>
+
+<script>
+const rooms = [
+ {
+  id:1,name:"Deluxe Room",price:180,
+  capacity:2,
+  description:"Comfortable room with a queen bed, Wi-Fi and city views.",
+  image:"https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800"
+ },
+ {
+  id:2,name:"Executive Suite",price:320,
+  capacity:3,
+  description:"Spacious suite with a king bed and premium facilities.",
+  image:"https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800"
+ },
+ {
+  id:3,name:"Presidential Suite",price:550,
+  capacity:4,
+  description:"Luxury accommodation with elegant interiors and extra space.",
+  image:"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"
+ }
+];
+
+let selectedRoom = null;
+let bookings = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
+
+const $ = id => document.getElementById(id);
+
+function saveBookings() {
+ localStorage.setItem("hotelBookings",JSON.stringify(bookings));
+}
+
+function renderRooms() {
+ $("roomList").innerHTML = rooms.map(room => `
+  <article class="room">
+   <img src="${room.image}" alt="${room.name}">
+   <div class="room-content">
+    <h3>${room.name}</h3>
+    <p>${room.description}</p>
+    <p>Maximum ${room.capacity} guests</p>
+    <div class="room-bottom">
+     <span class="price">RM ${room.price} <small>/ night</small></span>
+     <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
+    </div>
+   </div>
+  </article>
+ `).join("");
+}
+
+function getDates() {
+ const start = $("checkin").value;
+ const end = $("checkout").value;
+ const today = new Date();
+ today.setHours(0,0,0,0);
+
+ if (!start || !end) {
+  alert("Please select check-in and check-out dates.");
+  return null;
+ }
+
+ const a = new Date(start+"T00:00:00");
+ const b = new Date(end+"T00:00:00");
+
+ if (a < today || b <= a) {
+  alert("Please select valid booking dates.");
+  return null;
+ }
+
+ return {start,end,nights:Math.round((b-a)/86400000)};
+}
+
+function searchRooms() {
+ if (!getDates()) return;
+ $("rooms").scrollIntoView({behavior:"smooth"});
+}
+
+function bookRoom(id) {
+ const dates = getDates();
+ if (!dates) return;
+
+ selectedRoom = rooms.find(r => r.id === id);
+
+ const guests = Number($("guests").value);
+ const count = Number($("roomCount").value);
+
+ if (guests > selectedRoom.capacity * count) {
+  alert("The selected room capacity is insufficient for your guests.");
+  return;
+ }
+
+ const available = isAvailable(id,dates.start,dates.end,count);
+
+ if (!available) {
+  alert("Not enough rooms available for these dates.");
+  return;
+ }
+
+ const total = selectedRoom.price * dates.nights * count;
+
+ $("bookingSummary").innerHTML = `
+  <b>${selectedRoom.name}</b><br>
+  Check-in: ${dates.start}<br>
+  Check-out: ${dates.end}<br>
+  Nights: ${dates.nights}<br>
+  Guests: ${guests}<br>
+  Rooms: ${count}<br>
+  <b>Total: RM ${total.toFixed(2)}</b>
+ `;
+
+ $("bookingModal").style.display = "block";
+}
+
+function isAvailable(roomId,start,end,count) {
+ const capacity = 5;
+ const overlapping = bookings.filter(b =>
+  b.roomId === roomId &&
+  b.status === "Confirmed" &&
+  b.checkin < end &&
+  b.checkout > start
+ );
+
+ const dates = [];
+ let current = new Date(start+"T00:00:00");
+ const last = new Date(end+"T00:00:00");
+
+ while(current < last) {
+  dates.push(current.toISOString().slice(0,10));
+  current.setDate(current.getDate()+1);
+ }
+
+ return dates.every(date => {
+  const used = overlapping
+   .filter(b => b.checkin <= date && b.checkout > date)
+   .reduce((sum,b) => sum + b.roomCount,0);
+  return used + count <= capacity;
+ });
+}
+
+$("bookingForm").addEventListener("submit",function(e) {
+ e.preventDefault();
+
+ const dates = getDates();
+ if (!dates || !selectedRoom) return;
+
+ const count = Number($("roomCount").value);
+ const guests = Number($("guests").value);
+
+ if (guests > selectedRoom.capacity * count ||
+     !isAvailable(selectedRoom.id,dates.start,dates.end,count)) {
+  alert("Room availability has changed. Please search again.");
+  closeModal("bookingModal");
+  return;
+ }
+
+ const booking = {
+  reference:"GH"+Date.now().toString().slice(-9),
+  roomId:selectedRoom.id,
+  roomName:selectedRoom.name,
+  customer:$("customerName").value.trim(),
+  email:$("customerEmail").value.trim(),
+  phone:$("customerPhone").value.trim(),
+  requests:$("requests").value.trim(),
+  checkin:dates.start,
+  checkout:dates.end,
+  guests,
+  roomCount:count,
+  total:selectedRoom.price*dates.nights*count,
+  status:"Confirmed",
+  created:new Date().toISOString()
+ };
+
+ bookings.push(booking);
+ saveBookings();
+
+ closeModal("bookingModal");
+
+ alert(
+  "BOOKING CONFIRMED!\n\n"+
+  "Reference: "+booking.reference+
+  "\nGuest: "+booking.customer+
+  "\nRoom: "+booking.roomName+
+  "\nTotal: RM "+booking.total.toFixed(2)
+ );
+
+ this.reset();
+});
+
+function showAdmin() {
+ renderBookings();
+ $("adminModal").style.display="block";
+}
+
+function renderBookings() {
+ if (!bookings.length) {
+  $("bookingList").innerHTML="<p>No bookings found.</p>";
+  return;
+ }
+
+ $("bookingList").innerHTML=bookings.map((b,i)=>`
+  <div class="booking-item">
+   <b>${b.reference}</b> - ${b.status}<br>
+   Guest: ${escapeHTML(b.customer)}<br>
+   Room: ${escapeHTML(b.roomName)}<br>
+   Date: ${b.checkin} to ${b.checkout}<br>
+   Total: RM ${b.total.toFixed(2)}<br>
+   ${b.status==="Confirmed"?
+    `<button class="cancel" onclick="cancelBooking(${i})">Cancel</button>`:""}
+  </div>
+ `).join("");
+}
+
+function cancelBooking(index) {
+ if (!confirm("Cancel this booking?")) return;
+ bookings[index].status="Cancelled";
+ saveBookings();
+ renderBookings();
+}
+
+function exportCSV() {
+ const headers=["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Guests","Rooms","Total","Status"];
+ const rows=bookings.map(b=>[
+  b.reference,b.customer,b.email,b.phone,b.roomName,
+  b.checkin,b.checkout,b.guests,b.roomCount,b.total,b.status
+ ]);
+
+ const quote = value => '"'+String(value??"").replace(/"/g,'""')+'"';
+ const csv=[headers,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="hotel-bookings.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function escapeHTML(value) {
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function closeModal(id) {
+ $(id).style.display="none";
+}
+
+const today=new Date();
+const localDate=d=>{
+ const year=d.getFullYear();
+ const month=String(d.getMonth()+1).padStart(2,"0");
+ const day=String(d.getDate()).padStart(2,"0");
+ return `${year}-${month}-${day}`;
+};
+$("checkin").min=localDate(today);
+$("checkin").value=localDate(today);
+const tomorrow=new Date(today);
+tomorrow.setDate(tomorrow.getDate()+1);
+$("checkout").min=localDate(tomorrow);
+$("checkout").value=localDate(tomorrow);
+
+$("checkin").addEventListener("change",()=>{
+ const next=new Date($("checkin").value+"T00:00:00");
+ next.setDate(next.getDate()+1);
+ $("checkout").min=localDate(next);
+ if ($("checkout").value <= $("checkin").value)
+  $("checkout").value=localDate(next);
+});
+
+renderRooms();
+</script>
+</body>
+</html>
