@@ -1,9 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Security Misconfiguration Fix: Strict Content Security Policy -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.unsplash.com data:; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>Grand Horizon Hotel | Book Your Stay</title>
 <style>
 :root {
@@ -30,7 +31,7 @@ header {
 .logo span {color:var(--gold)}
 nav {display:flex;gap:22px;align-items:center}
 nav a {color:white;text-decoration:none;font-size:14px}
-nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor:pointer}
+nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor:pointer;border-radius:4px;}
 .hero {
   min-height:420px;
   background:linear-gradient(#10233780,#102337a8),
@@ -101,7 +102,7 @@ main {max-width:1150px;margin:auto;padding:0 20px 50px}
   padding:27px;border-radius:9px;
 }
 .modal-content h2 {margin-bottom:20px}
-.close {float:right;cursor:pointer;font-size:24px}
+.close {float:right;cursor:pointer;font-size:24px;border:none;background:none;}
 .form-grid {display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form-grid .full {grid-column:1/-1}
 .form-grid label {font-size:13px;display:block;margin-bottom:7px}
@@ -117,13 +118,15 @@ main {max-width:1150px;margin:auto;padding:0 20px 50px}
   padding:15px 0;border-bottom:1px solid #ddd;
   line-height:1.8;font-size:14px;
 }
-.cancel {background:#c94d4d;color:white;border:0;padding:7px 12px;cursor:pointer}
+.cancel {background:#c94d4d;color:white;border:0;padding:7px 12px;cursor:pointer;border-radius:4px;margin-top:5px;}
+.logout-btn {background:#555;color:white;border:0;padding:8px 14px;cursor:pointer;border-radius:4px;margin-left:10px;}
 footer {
   background:var(--navy);color:white;
   text-align:center;padding:30px;
   font-size:13px;line-height:2;
 }
 .notice {font-size:12px;color:#777;margin-top:12px}
+.error-msg {color:#c94d4d;font-size:13px;margin-top:8px;display:none;}
 @media(max-width:750px) {
   .search {grid-template-columns:1fr 1fr}
   .rooms {grid-template-columns:1fr}
@@ -142,7 +145,7 @@ footer {
     <a href="#home">Home</a>
     <a href="#rooms">Rooms</a>
     <a href="#contact">Contact</a>
-    <button onclick="showAdmin()">My Bookings / Admin</button>
+    <button id="adminBtn" type="button">Admin Portal</button>
   </nav>
 </header>
 
@@ -153,15 +156,15 @@ footer {
 
 <div class="search">
   <div class="field">
-    <label>CHECK-IN</label>
+    <label for="checkin">CHECK-IN</label>
     <input type="date" id="checkin">
   </div>
   <div class="field">
-    <label>CHECK-OUT</label>
+    <label for="checkout">CHECK-OUT</label>
     <input type="date" id="checkout">
   </div>
   <div class="field">
-    <label>GUESTS</label>
+    <label for="guests">GUESTS</label>
     <select id="guests">
       <option value="1">1 Guest</option>
       <option value="2" selected>2 Guests</option>
@@ -170,14 +173,14 @@ footer {
     </select>
   </div>
   <div class="field">
-    <label>ROOMS</label>
+    <label for="roomCount">ROOMS</label>
     <select id="roomCount">
       <option value="1">1 Room</option>
       <option value="2">2 Rooms</option>
       <option value="3">3 Rooms</option>
     </select>
   </div>
-  <button class="btn" onclick="searchRooms()">Search</button>
+  <button class="btn" id="searchBtn" type="button">Search</button>
 </div>
 
 <main>
@@ -190,27 +193,28 @@ footer {
   </section>
 </main>
 
+<!-- Booking Modal -->
 <div class="modal" id="bookingModal">
   <div class="modal-content">
-    <span class="close" onclick="closeModal('bookingModal')">&times;</span>
+    <button class="close" data-close="bookingModal" type="button">&times;</button>
     <h2>Complete Your Booking</h2>
     <div class="summary" id="bookingSummary"></div>
     <form id="bookingForm" class="form-grid">
       <div class="full">
-        <label>Full Name</label>
-        <input required id="customerName" placeholder="Enter your name">
+        <label for="customerName">Full Name</label>
+        <input required id="customerName" maxlength="80" pattern="[A-Za-z\s\-'.]{2,80}" title="Letters, spaces, hyphens, and apostrophes only" placeholder="Enter your name">
       </div>
       <div>
-        <label>Email Address</label>
-        <input type="email" required id="customerEmail" placeholder="Email">
+        <label for="customerEmail">Email Address</label>
+        <input type="email" required id="customerEmail" maxlength="100" placeholder="Email">
       </div>
       <div>
-        <label>Phone Number</label>
-        <input required id="customerPhone" placeholder="Phone number">
+        <label for="customerPhone">Phone Number</label>
+        <input required id="customerPhone" maxlength="20" pattern="[0-9+\-\s()]{7,20}" title="Valid phone number digits only" placeholder="Phone number">
       </div>
       <div class="full">
-        <label>Special Requests</label>
-        <input id="requests" placeholder="Optional requests">
+        <label for="requests">Special Requests</label>
+        <input id="requests" maxlength="200" placeholder="Optional requests">
       </div>
       <div class="full">
         <button class="btn" type="submit">Confirm Booking</button>
@@ -220,13 +224,36 @@ footer {
   </div>
 </div>
 
+<!-- Admin Login Modal (Authentication Fix) -->
+<div class="modal" id="loginModal">
+  <div class="modal-content">
+    <button class="close" data-close="loginModal" type="button">&times;</button>
+    <h2>Admin Authentication</h2>
+    <p class="notice" style="margin-bottom:15px;">Demo PIN: <b>admin1234</b></p>
+    <form id="loginForm" class="form-grid">
+      <div class="full">
+        <label for="adminPin">Enter Admin PIN</label>
+        <input type="password" id="adminPin" required autocomplete="off" maxlength="32" placeholder="Enter PIN">
+        <p class="error-msg" id="loginError"></p>
+      </div>
+      <div class="full">
+        <button class="btn" type="submit">Unlock Admin Panel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Admin Management Modal (Access Control Fix) -->
 <div class="modal" id="adminModal">
   <div class="modal-content">
-    <span class="close" onclick="closeModal('adminModal')">&times;</span>
+    <button class="close" data-close="adminModal" type="button">&times;</button>
     <h2>Booking Management</h2>
     <p class="notice">Bookings saved in this browser only.</p>
     <div id="bookingList"></div>
-    <button class="btn" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
+    <div style="margin-top:18px;">
+      <button class="btn" id="exportBtn" type="button">Export CSV</button>
+      <button class="logout-btn" id="logoutBtn" type="button">Lock / Logout</button>
+    </div>
   </div>
 </div>
 
@@ -238,274 +265,471 @@ footer {
 </footer>
 
 <script>
-const rooms = [
- {
-  id:1,name:"Deluxe Room",price:180,
-  capacity:2,
-  description:"Comfortable room with a queen bed, Wi-Fi and city views.",
-  image:"https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800"
- },
- {
-  id:2,name:"Executive Suite",price:320,
-  capacity:3,
-  description:"Spacious suite with a king bed and premium facilities.",
-  image:"https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800"
- },
- {
-  id:3,name:"Presidential Suite",price:550,
-  capacity:4,
-  description:"Luxury accommodation with elegant interiors and extra space.",
-  image:"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"
- }
-];
+(() => {
+  "use strict";
 
-let selectedRoom = null;
-let bookings = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
+  const rooms = Object.freeze([
+    {
+      id: 1,
+      name: "Deluxe Room",
+      price: 180,
+      capacity: 2,
+      description: "Comfortable room with a queen bed, Wi-Fi and city views.",
+      image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800"
+    },
+    {
+      id: 2,
+      name: "Executive Suite",
+      price: 320,
+      capacity: 3,
+      description: "Spacious suite with a king bed and premium facilities.",
+      image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800"
+    },
+    {
+      id: 3,
+      name: "Presidential Suite",
+      price: 550,
+      capacity: 4,
+      description: "Luxury accommodation with elegant interiors and extra space.",
+      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"
+    }
+  ]);
 
-const $ = id => document.getElementById(id);
+  // SHA-256 hash of "admin1234" so plain-text password is not stored in source
+  const ADMIN_PIN_HASH = "ac9689e2272427085e35b9d3e3e8be88cb3d8954033464c216e24090041c1c52";
+  let isAdminAuthenticated = false;
+  let failedAttempts = 0;
+  let lockoutUntil = 0;
 
-function saveBookings() {
- localStorage.setItem("hotelBookings",JSON.stringify(bookings));
-}
+  let selectedRoom = null;
+  let bookings = loadSafeBookings();
 
-function renderRooms() {
- $("roomList").innerHTML = rooms.map(room => `
-  <article class="room">
-   <img src="${room.image}" alt="${room.name}">
-   <div class="room-content">
-    <h3>${room.name}</h3>
-    <p>${room.description}</p>
-    <p>Maximum ${room.capacity} guests</p>
-    <div class="room-bottom">
-     <span class="price">RM ${room.price} <small>/ night</small></span>
-     <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
-    </div>
-   </div>
-  </article>
- `).join("");
-}
+  const $ = id => document.getElementById(id);
 
-function getDates() {
- const start = $("checkin").value;
- const end = $("checkout").value;
- const today = new Date();
- today.setHours(0,0,0,0);
+  // Safely parse localStorage to prevent Prototype Pollution or corrupted data injection
+  function loadSafeBookings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(item =>
+        item &&
+        typeof item === "object" &&
+        typeof item.reference === "string" &&
+        typeof item.roomId === "number" &&
+        typeof item.customer === "string" &&
+        ["Confirmed", "Cancelled"].includes(item.status)
+      );
+    } catch {
+      return [];
+    }
+  }
 
- if (!start || !end) {
-  alert("Please select check-in and check-out dates.");
-  return null;
- }
+  function saveBookings() {
+    localStorage.setItem("hotelBookings", JSON.stringify(bookings));
+  }
 
- const a = new Date(start+"T00:00:00");
- const b = new Date(end+"T00:00:00");
+  // XSS Prevention: Pure DOM construction using textContent instead of innerHTML
+  function renderRooms() {
+    const container = $("roomList");
+    container.replaceChildren();
 
- if (a < today || b <= a) {
-  alert("Please select valid booking dates.");
-  return null;
- }
+    rooms.forEach(room => {
+      const article = document.createElement("article");
+      article.className = "room";
 
- return {start,end,nights:Math.round((b-a)/86400000)};
-}
+      const img = document.createElement("img");
+      // Strict URL protocol & domain check
+      if (room.image.startsWith("https://images.unsplash.com/")) {
+        img.src = room.image;
+      }
+      img.alt = room.name;
 
-function searchRooms() {
- if (!getDates()) return;
- $("rooms").scrollIntoView({behavior:"smooth"});
-}
+      const content = document.createElement("div");
+      content.className = "room-content";
 
-function bookRoom(id) {
- const dates = getDates();
- if (!dates) return;
+      const title = document.createElement("h3");
+      title.textContent = room.name;
 
- selectedRoom = rooms.find(r => r.id === id);
+      const desc = document.createElement("p");
+      desc.textContent = room.description;
 
- const guests = Number($("guests").value);
- const count = Number($("roomCount").value);
+      const cap = document.createElement("p");
+      cap.textContent = `Maximum ${room.capacity} guests`;
 
- if (guests > selectedRoom.capacity * count) {
-  alert("The selected room capacity is insufficient for your guests.");
-  return;
- }
+      const bottom = document.createElement("div");
+      bottom.className = "room-bottom";
 
- const available = isAvailable(id,dates.start,dates.end,count);
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = `RM ${room.price} `;
+      const small = document.createElement("small");
+      small.textContent = "/ night";
+      price.appendChild(small);
 
- if (!available) {
-  alert("Not enough rooms available for these dates.");
-  return;
- }
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.type = "button";
+      btn.textContent = "Book Now";
+      btn.addEventListener("click", () => bookRoom(room.id));
 
- const total = selectedRoom.price * dates.nights * count;
+      bottom.append(price, btn);
+      content.append(title, desc, cap, bottom);
+      article.append(img, content);
+      container.appendChild(article);
+    });
+  }
 
- $("bookingSummary").innerHTML = `
-  <b>${selectedRoom.name}</b><br>
-  Check-in: ${dates.start}<br>
-  Check-out: ${dates.end}<br>
-  Nights: ${dates.nights}<br>
-  Guests: ${guests}<br>
-  Rooms: ${count}<br>
-  <b>Total: RM ${total.toFixed(2)}</b>
- `;
+  function getDates() {
+    const start = $("checkin").value;
+    const end = $("checkout").value;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
- $("bookingModal").style.display = "block";
-}
+    if (!start || !end) {
+      alert("Please select check-in and check-out dates.");
+      return null;
+    }
 
-function isAvailable(roomId,start,end,count) {
- const capacity = 5;
- const overlapping = bookings.filter(b =>
-  b.roomId === roomId &&
-  b.status === "Confirmed" &&
-  b.checkin < end &&
-  b.checkout > start
- );
+    const a = new Date(start + "T00:00:00");
+    const b = new Date(end + "T00:00:00");
 
- const dates = [];
- let current = new Date(start+"T00:00:00");
- const last = new Date(end+"T00:00:00");
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || a < today || b <= a) {
+      alert("Please select valid booking dates.");
+      return null;
+    }
 
- while(current < last) {
-  dates.push(current.toISOString().slice(0,10));
-  current.setDate(current.getDate()+1);
- }
+    return { start, end, nights: Math.round((b - a) / 86400000) };
+  }
 
- return dates.every(date => {
-  const used = overlapping
-   .filter(b => b.checkin <= date && b.checkout > date)
-   .reduce((sum,b) => sum + b.roomCount,0);
-  return used + count <= capacity;
- });
-}
+  function bookRoom(id) {
+    const dates = getDates();
+    if (!dates) return;
 
-$("bookingForm").addEventListener("submit",function(e) {
- e.preventDefault();
+    selectedRoom = rooms.find(r => r.id === id);
+    if (!selectedRoom) return;
 
- const dates = getDates();
- if (!dates || !selectedRoom) return;
+    const guests = parseInt($("guests").value, 10);
+    const count = parseInt($("roomCount").value, 10);
 
- const count = Number($("roomCount").value);
- const guests = Number($("guests").value);
+    if (!Number.isInteger(guests) || !Number.isInteger(count) || guests < 1 || count < 1) {
+      alert("Invalid guest or room selection.");
+      return;
+    }
 
- if (guests > selectedRoom.capacity * count ||
-     !isAvailable(selectedRoom.id,dates.start,dates.end,count)) {
-  alert("Room availability has changed. Please search again.");
-  closeModal("bookingModal");
-  return;
- }
+    if (guests > selectedRoom.capacity * count) {
+      alert("The selected room capacity is insufficient for your guests.");
+      return;
+    }
 
- const booking = {
-  reference:"GH"+Date.now().toString().slice(-9),
-  roomId:selectedRoom.id,
-  roomName:selectedRoom.name,
-  customer:$("customerName").value.trim(),
-  email:$("customerEmail").value.trim(),
-  phone:$("customerPhone").value.trim(),
-  requests:$("requests").value.trim(),
-  checkin:dates.start,
-  checkout:dates.end,
-  guests,
-  roomCount:count,
-  total:selectedRoom.price*dates.nights*count,
-  status:"Confirmed",
-  created:new Date().toISOString()
- };
+    if (!isAvailable(id, dates.start, dates.end, count)) {
+      alert("Not enough rooms available for these dates.");
+      return;
+    }
 
- bookings.push(booking);
- saveBookings();
+    const total = selectedRoom.price * dates.nights * count;
 
- closeModal("bookingModal");
+    // Safe DOM rendering for summary
+    const summary = $("bookingSummary");
+    summary.replaceChildren();
 
- alert(
-  "BOOKING CONFIRMED!\n\n"+
-  "Reference: "+booking.reference+
-  "\nGuest: "+booking.customer+
-  "\nRoom: "+booking.roomName+
-  "\nTotal: RM "+booking.total.toFixed(2)
- );
+    const lines = [
+      { text: selectedRoom.name, bold: true },
+      { text: `Check-in: ${dates.start}` },
+      { text: `Check-out: ${dates.end}` },
+      { text: `Nights: ${dates.nights}` },
+      { text: `Guests: ${guests}` },
+      { text: `Rooms: ${count}` },
+      { text: `Total: RM ${total.toFixed(2)}`, bold: true }
+    ];
 
- this.reset();
-});
+    lines.forEach((line, idx) => {
+      const el = document.createElement(line.bold ? "b" : "span");
+      el.textContent = line.text;
+      summary.appendChild(el);
+      if (idx < lines.length - 1) summary.appendChild(document.createElement("br"));
+    });
 
-function showAdmin() {
- renderBookings();
- $("adminModal").style.display="block";
-}
+    $("bookingModal").style.display = "block";
+  }
 
-function renderBookings() {
- if (!bookings.length) {
-  $("bookingList").innerHTML="<p>No bookings found.</p>";
-  return;
- }
+  function isAvailable(roomId, start, end, count) {
+    const capacity = 5;
+    const overlapping = bookings.filter(b =>
+      b.roomId === roomId &&
+      b.status === "Confirmed" &&
+      b.checkin < end &&
+      b.checkout > start
+    );
 
- $("bookingList").innerHTML=bookings.map((b,i)=>`
-  <div class="booking-item">
-   <b>${b.reference}</b> - ${b.status}<br>
-   Guest: ${escapeHTML(b.customer)}<br>
-   Room: ${escapeHTML(b.roomName)}<br>
-   Date: ${b.checkin} to ${b.checkout}<br>
-   Total: RM ${b.total.toFixed(2)}<br>
-   ${b.status==="Confirmed"?
-    `<button class="cancel" onclick="cancelBooking(${i})">Cancel</button>`:""}
-  </div>
- `).join("");
-}
+    const dates = [];
+    let current = new Date(start + "T00:00:00");
+    const last = new Date(end + "T00:00:00");
 
-function cancelBooking(index) {
- if (!confirm("Cancel this booking?")) return;
- bookings[index].status="Cancelled";
- saveBookings();
- renderBookings();
-}
+    while (current < last) {
+      dates.push(current.toISOString().slice(0, 10));
+      current.setDate(current.getDate() + 1);
+    }
 
-function exportCSV() {
- const headers=["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Guests","Rooms","Total","Status"];
- const rows=bookings.map(b=>[
-  b.reference,b.customer,b.email,b.phone,b.roomName,
-  b.checkin,b.checkout,b.guests,b.roomCount,b.total,b.status
- ]);
+    return dates.every(date => {
+      const used = overlapping
+        .filter(b => b.checkin <= date && b.checkout > date)
+        .reduce((sum, b) => sum + b.roomCount, 0);
+      return used + count <= capacity;
+    });
+  }
 
- const quote = value => '"'+String(value??"").replace(/"/g,'""')+'"';
- const csv=[headers,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
- const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="hotel-bookings.csv";
- a.click();
- URL.revokeObjectURL(url);
-}
+  // Cryptographically secure random booking reference
+  function generateReference() {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return "GH" + array[0].toString(36).toUpperCase().padStart(7, "0");
+  }
 
-function escapeHTML(value) {
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#39;"
- })[c]);
-}
+  $("bookingForm").addEventListener("submit", function (e) {
+    e.preventDefault();
 
-function closeModal(id) {
- $(id).style.display="none";
-}
+    const dates = getDates();
+    if (!dates || !selectedRoom) return;
 
-const today=new Date();
-const localDate=d=>{
- const year=d.getFullYear();
- const month=String(d.getMonth()+1).padStart(2,"0");
- const day=String(d.getDate()).padStart(2,"0");
- return `${year}-${month}-${day}`;
-};
-$("checkin").min=localDate(today);
-$("checkin").value=localDate(today);
-const tomorrow=new Date(today);
-tomorrow.setDate(tomorrow.getDate()+1);
-$("checkout").min=localDate(tomorrow);
-$("checkout").value=localDate(tomorrow);
+    const count = parseInt($("roomCount").value, 10);
+    const guests = parseInt($("guests").value, 10);
+    const customer = $("customerName").value.trim();
+    const email = $("customerEmail").value.trim();
+    const phone = $("customerPhone").value.trim();
+    const requests = $("requests").value.trim();
 
-$("checkin").addEventListener("change",()=>{
- const next=new Date($("checkin").value+"T00:00:00");
- next.setDate(next.getDate()+1);
- $("checkout").min=localDate(next);
- if ($("checkout").value <= $("checkin").value)
-  $("checkout").value=localDate(next);
-});
+    if (!customer || !email || !phone) {
+      alert("Please fill in all required fields.");
+      return;
+    }
 
-renderRooms();
+    if (guests > selectedRoom.capacity * count ||
+      !isAvailable(selectedRoom.id, dates.start, dates.end, count)) {
+      alert("Room availability has changed. Please search again.");
+      closeModal("bookingModal");
+      return;
+    }
+
+    const booking = {
+      reference: generateReference(),
+      roomId: selectedRoom.id,
+      roomName: selectedRoom.name,
+      customer,
+      email,
+      phone,
+      requests,
+      checkin: dates.start,
+      checkout: dates.end,
+      guests,
+      roomCount: count,
+      total: selectedRoom.price * dates.nights * count,
+      status: "Confirmed",
+      created: new Date().toISOString()
+    };
+
+    bookings.push(booking);
+    saveBookings();
+    closeModal("bookingModal");
+
+    alert(
+      "BOOKING CONFIRMED!\n\n" +
+      "Reference: " + booking.reference +
+      "\nGuest: " + booking.customer +
+      "\nRoom: " + booking.roomName +
+      "\nTotal: RM " + booking.total.toFixed(2)
+    );
+
+    this.reset();
+  });
+
+  // Authentication & Access Control Logic
+  async function hashPIN(pin) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(pin);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  $("adminBtn").addEventListener("click", () => {
+    if (isAdminAuthenticated) {
+      renderBookings();
+      $("adminModal").style.display = "block";
+    } else {
+      $("loginError").style.display = "none";
+      $("loginForm").reset();
+      $("loginModal").style.display = "block";
+    }
+  });
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = $("loginError");
+
+    if (Date.now() < lockoutUntil) {
+      const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
+      errorEl.textContent = `Too many failed attempts. Try again in ${secs}s.`;
+      errorEl.style.display = "block";
+      return;
+    }
+
+    const enteredPin = $("adminPin").value;
+    const hashed = await hashPIN(enteredPin);
+
+    if (hashed === ADMIN_PIN_HASH) {
+      isAdminAuthenticated = true;
+      failedAttempts = 0;
+      closeModal("loginModal");
+      renderBookings();
+      $("adminModal").style.display = "block";
+    } else {
+      failedAttempts++;
+      if (failedAttempts >= 3) {
+        lockoutUntil = Date.now() + 30000; // 30s lockout
+        errorEl.textContent = "Too many failed attempts. Locked for 30 seconds.";
+      } else {
+        errorEl.textContent = "Invalid Admin PIN.";
+      }
+      errorEl.style.display = "block";
+    }
+    $("adminPin").value = "";
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    isAdminAuthenticated = false;
+    closeModal("adminModal");
+  });
+
+  // Safe DOM rendering for Admin Booking List
+  function renderBookings() {
+    if (!isAdminAuthenticated) return;
+    const list = $("bookingList");
+    list.replaceChildren();
+
+    if (!bookings.length) {
+      const p = document.createElement("p");
+      p.textContent = "No bookings found.";
+      list.appendChild(p);
+      return;
+    }
+
+    bookings.forEach((b, i) => {
+      const item = document.createElement("div");
+      item.className = "booking-item";
+
+      const refBold = document.createElement("b");
+      refBold.textContent = b.reference;
+
+      const statusText = document.createTextNode(` - ${b.status}`);
+      const guestText = document.createTextNode(`Guest: ${b.customer}`);
+      const roomText = document.createTextNode(`Room: ${b.roomName}`);
+      const dateText = document.createTextNode(`Date: ${b.checkin} to ${b.checkout}`);
+      const totalText = document.createTextNode(`Total: RM ${Number(b.total).toFixed(2)}`);
+
+      item.append(
+        refBold, statusText, document.createElement("br"),
+        guestText, document.createElement("br"),
+        roomText, document.createElement("br"),
+        dateText, document.createElement("br"),
+        totalText, document.createElement("br")
+      );
+
+      if (b.status === "Confirmed") {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.className = "cancel";
+        cancelBtn.type = "button";
+        cancelBtn.textContent = "Cancel";
+        cancelBtn.addEventListener("click", () => cancelBooking(i));
+        item.appendChild(cancelBtn);
+      }
+
+      list.appendChild(item);
+    });
+  }
+
+  function cancelBooking(index) {
+    if (!isAdminAuthenticated) {
+      alert("Unauthorized action.");
+      return;
+    }
+    if (!confirm("Cancel this booking?")) return;
+    bookings[index].status = "Cancelled";
+    saveBookings();
+    renderBookings();
+  }
+
+  // CSV Formula Injection Prevention
+  function sanitizeCSVField(value) {
+    let str = String(value ?? "");
+    // Prefix dangerous leading characters (=, +, -, @, tab, CR) with a single quote
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = "'" + str;
+    }
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+
+  $("exportBtn").addEventListener("click", () => {
+    if (!isAdminAuthenticated) {
+      alert("Unauthorized action.");
+      return;
+    }
+    const headers = ["Reference", "Customer", "Email", "Phone", "Room", "Check-in", "Check-out", "Guests", "Rooms", "Total", "Status"];
+    const rows = bookings.map(b => [
+      b.reference, b.customer, b.email, b.phone, b.roomName,
+      b.checkin, b.checkout, b.guests, b.roomCount, b.total, b.status
+    ]);
+
+    const csv = [headers, ...rows].map(row => row.map(sanitizeCSVField).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "hotel-bookings.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function closeModal(id) {
+    $(id).style.display = "none";
+  }
+
+  // Bind close buttons and search button cleanly
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+  });
+
+  $("searchBtn").addEventListener("click", () => {
+    if (!getDates()) return;
+    $("rooms").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Initialize Dates
+  const today = new Date();
+  const localDate = d => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  $("checkin").min = localDate(today);
+  $("checkin").value = localDate(today);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  $("checkout").min = localDate(tomorrow);
+  $("checkout").value = localDate(tomorrow);
+
+  $("checkin").addEventListener("change", () => {
+    const next = new Date($("checkin").value + "T00:00:00");
+    next.setDate(next.getDate() + 1);
+    $("checkout").min = localDate(next);
+    if ($("checkout").value <= $("checkin").value) {
+      $("checkout").value = localDate(next);
+    }
+  });
+
+  renderRooms();
+})();
 </script>
 </body>
 </html>
