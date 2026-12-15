@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grand Horizon Hotel | Book Your Stay</title>
-<script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
 <style>
 :root {
   --navy:#14283e;
@@ -25,12 +24,22 @@ header {
   display:flex;
   justify-content:space-between;
   align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
 }
 .logo {font-size:22px;font-weight:bold}
 .logo span {color:var(--gold)}
-nav {display:flex;gap:22px;align-items:center}
+nav {display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 nav a {color:white;text-decoration:none;font-size:14px}
-nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor:pointer}
+nav button {
+  background:var(--gold);
+  color:white;
+  border:0;
+  padding:10px 16px;
+  cursor:pointer;
+  border-radius:4px;
+  font-weight:bold;
+}
 .hero {
   min-height:380px;
   background:linear-gradient(#10233780,#102337a8),
@@ -68,17 +77,28 @@ nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor
   border-radius:5px;cursor:pointer;font-weight:bold;
 }
 .btn:hover {background:#a77e46}
+.btn-secondary {
+  background:#55657a;
+  color:white;border:0;padding:10px 16px;
+  border-radius:5px;cursor:pointer;font-weight:bold;
+}
 main {max-width:1150px;margin:auto;padding:0 20px 50px}
+.status-bar {
+  background:#fff;
+  padding:14px 18px;
+  border-radius:8px;
+  margin-bottom:24px;
+  box-shadow:0 2px 10px #0000000a;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  font-size:14px;
+}
 .section-title {margin-bottom:25px}
 .section-title h2 {font-size:29px;margin-bottom:8px}
 .section-title p {color:#778}
-.banner-box {
-  background:#fff8e6;
-  border:1px solid #e6cfa0;
-  padding:14px 18px;
-  border-radius:6px;
-  margin-bottom:20px;
-}
 .rooms {
   display:grid;
   grid-template-columns:repeat(3,1fr);
@@ -104,11 +124,11 @@ main {max-width:1150px;margin:auto;padding:0 20px 50px}
   z-index:10;overflow:auto;padding:25px 12px;
 }
 .modal-content {
-  background:white;max-width:520px;margin:30px auto;
+  background:white;max-width:560px;margin:30px auto;
   padding:27px;border-radius:9px;
 }
-.modal-content h2 {margin-bottom:20px}
-.close {float:right;cursor:pointer;font-size:24px}
+.modal-content h2 {margin-bottom:18px}
+.close {float:right;cursor:pointer;font-size:24px;border:0;background:none}
 .form-grid {display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form-grid .full {grid-column:1/-1}
 .form-grid label {font-size:13px;display:block;margin-bottom:7px}
@@ -124,7 +144,10 @@ main {max-width:1150px;margin:auto;padding:0 20px 50px}
   padding:15px 0;border-bottom:1px solid #ddd;
   line-height:1.8;font-size:14px;
 }
-.cancel {background:#c94d4d;color:white;border:0;padding:7px 12px;cursor:pointer}
+.cancel {
+  background:#c94d4d;color:white;border:0;
+  padding:7px 12px;cursor:pointer;border-radius:4px;margin-top:6px;
+}
 footer {
   background:var(--navy);color:white;
   text-align:center;padding:30px;
@@ -146,11 +169,11 @@ footer {
 <header>
   <div class="logo">GRAND <span>HORIZON</span></div>
   <nav>
-    <a href="?tab=home#home">Home</a>
-    <a href="?tab=rooms#rooms">Rooms</a>
-    <a href="?promo=VIP10&guest=Guest#contact">Offers</a>
-    <a id="partnerLink" href="?next=https://example.com">Partner Portal</a>
-    <a href="?admin=true">My Bookings / Admin</a>
+    <a href="#home">Home</a>
+    <a href="#rooms">Rooms</a>
+    <a href="#contact">Contact</a>
+    <button type="button" id="openDbConfigBtn">Database Setup</button>
+    <button type="button" id="openBookingsBtn">Bookings</button>
   </nav>
 </header>
 
@@ -159,18 +182,18 @@ footer {
   <p>Your perfect stay begins with us.</p>
 </section>
 
-<form class="search" method="GET" action="">
+<div class="search">
   <div class="field">
-    <label>CHECK-IN</label>
-    <input type="text" id="checkin" name="checkin" value="2026-12-20">
+    <label for="checkin">CHECK-IN</label>
+    <input type="date" id="checkin">
   </div>
   <div class="field">
-    <label>CHECK-OUT</label>
-    <input type="text" id="checkout" name="checkout" value="2026-12-21">
+    <label for="checkout">CHECK-OUT</label>
+    <input type="date" id="checkout">
   </div>
   <div class="field">
-    <label>GUESTS</label>
-    <select id="guests" name="guests">
+    <label for="guests">GUESTS</label>
+    <select id="guests">
       <option value="1">1 Guest</option>
       <option value="2" selected>2 Guests</option>
       <option value="3">3 Guests</option>
@@ -178,16 +201,21 @@ footer {
     </select>
   </div>
   <div class="field">
-    <label>PROMO / SEARCH</label>
-    <input type="text" id="promo" name="promo" value="HORIZON">
+    <label for="roomCount">ROOMS</label>
+    <select id="roomCount">
+      <option value="1">1 Room</option>
+      <option value="2">2 Rooms</option>
+      <option value="3">3 Rooms</option>
+    </select>
   </div>
-  <button class="btn" type="submit">Search</button>
-</form>
+  <button class="btn" type="button" id="searchBtn">Search</button>
+</div>
 
 <main>
-  <div id="dynamicBanner" class="banner-box"></div>
-  <div id="dynamicGreeting"></div>
-  <div id="messageSink"></div>
+  <div class="status-bar">
+    <span id="dbStatusText">Database: Not configured (click "Database Setup" to connect Supabase)</span>
+    <button class="btn-secondary" type="button" id="refreshBookingsBtn">Sync Bookings</button>
+  </div>
 
   <section id="rooms">
     <div class="section-title">
@@ -198,47 +226,67 @@ footer {
   </section>
 </main>
 
+<!-- Booking Modal -->
 <div class="modal" id="bookingModal">
   <div class="modal-content">
-    <span class="close" onclick="closeModal('bookingModal')">&times;</span>
+    <button class="close" type="button" data-close="bookingModal">&times;</button>
     <h2>Complete Your Booking</h2>
     <div class="summary" id="bookingSummary"></div>
     <form id="bookingForm" class="form-grid">
       <div class="full">
-        <label>Full Name</label>
-        <input required id="customerName" name="customerName" placeholder="Enter your name">
+        <label for="customerName">Full Name</label>
+        <input required id="customerName" maxlength="80" placeholder="Enter your name">
       </div>
       <div>
-        <label>Email Address</label>
-        <input type="text" required id="customerEmail" name="customerEmail" placeholder="Email">
+        <label for="customerEmail">Email Address</label>
+        <input type="email" required id="customerEmail" maxlength="100" placeholder="Email">
       </div>
       <div>
-        <label>Phone Number</label>
-        <input required id="customerPhone" name="customerPhone" placeholder="Phone number">
+        <label for="customerPhone">Phone Number</label>
+        <input required id="customerPhone" maxlength="25" placeholder="Phone number">
       </div>
       <div class="full">
-        <label>Special Requests</label>
-        <input id="requests" name="requests" placeholder="Optional requests">
+        <label for="requests">Special Requests</label>
+        <input id="requests" maxlength="200" placeholder="Optional requests">
       </div>
       <div class="full">
         <button class="btn" type="submit">Confirm Booking</button>
       </div>
     </form>
-    <p class="notice">Demo booking only. No payment is collected.</p>
   </div>
 </div>
 
-<div class="modal" id="adminModal">
+<!-- Bookings Modal -->
+<div class="modal" id="bookingsModal">
   <div class="modal-content">
-    <span class="close" onclick="closeModal('adminModal')">&times;</span>
-    <h2>Booking Management (Admin)</h2>
-    <div id="adminAuthBox" style="margin-bottom:14px;">
-      <input type="password" id="adminPass" placeholder="Admin Password (admin123)">
-      <button class="btn" type="button" onclick="loginAdmin()">Login</button>
-    </div>
-    <p class="notice">Bookings saved in this browser only.</p>
+    <button class="close" type="button" data-close="bookingsModal">&times;</button>
+    <h2>Saved Bookings</h2>
     <div id="bookingList"></div>
-    <button class="btn" type="button" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
+    <button class="btn" type="button" id="exportCsvBtn" style="margin-top:18px">Export CSV</button>
+  </div>
+</div>
+
+<!-- Supabase Config Modal -->
+<div class="modal" id="dbConfigModal">
+  <div class="modal-content">
+    <button class="close" type="button" data-close="dbConfigModal">&times;</button>
+    <h2>Connect Free Supabase Database</h2>
+    <p class="notice" style="margin-bottom:14px;">
+      Saved in your browser only. Never commit personal API keys to a public GitHub repository.
+    </p>
+    <form id="dbConfigForm" class="form-grid">
+      <div class="full">
+        <label for="supabaseUrl">Supabase Project URL</label>
+        <input type="url" required id="supabaseUrl" placeholder="https://xxxx.supabase.co">
+      </div>
+      <div class="full">
+        <label for="supabaseAnonKey">Supabase Public (anon) Key</label>
+        <input type="text" required id="supabaseAnonKey" placeholder="eyJ... or sb_publishable_...">
+      </div>
+      <div class="full">
+        <button class="btn" type="submit">Save &amp; Connect</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -246,251 +294,384 @@ footer {
   <h3>GRAND HORIZON HOTEL</h3>
   <p>Luxury • Comfort • Hospitality</p>
   <p>Email: reservations@example.com</p>
-  <p>© 2026 Grand Horizon Hotel. All rights reserved.</p>
-  <div id="hashSink"></div>
+  <p>© 2026 Grand Horizon Hotel. Open Source Demo.</p>
 </footer>
 
 <script>
-const ADMIN_PASS = "admin123";
-const DEBUG_SESSION_KEY = "demo-admin-token-12345";
-localStorage.setItem("debugSessionKey", DEBUG_SESSION_KEY);
+(() => {
+  "use strict";
 
-const rooms = [
- {
-  id:1,name:"Deluxe Room",price:180,
-  capacity:2,
-  description:"Comfortable room with a queen bed, Wi-Fi and city views.",
-  image:"https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800"
- },
- {
-  id:2,name:"Executive Suite",price:320,
-  capacity:3,
-  description:"Spacious suite with a king bed and premium facilities.",
-  image:"https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800"
- },
- {
-  id:3,name:"Presidential Suite",price:550,
-  capacity:4,
-  description:"Luxury accommodation with elegant interiors and extra space.",
-  image:"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"
- }
-];
-
-let selectedRoom = null;
-let bookings = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
-const uiConfig = { currency: "RM", theme: "default" };
-const $ = id => document.getElementById(id);
-
-function mergeConfig(target, source) {
-  for (const key in source) {
-    if (typeof source[key] === "object" && source[key] !== null) {
-      target[key] = target[key] || {};
-      mergeConfig(target[key], source[key]);
-    } else {
-      target[key] = source[key];
+  const rooms = Object.freeze([
+    {
+      id: 1,
+      name: "Deluxe Room",
+      price: 180,
+      capacity: 2,
+      description: "Comfortable room with a queen bed, Wi-Fi and city views.",
+      image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800"
+    },
+    {
+      id: 2,
+      name: "Executive Suite",
+      price: 320,
+      capacity: 3,
+      description: "Spacious suite with a king bed and premium facilities.",
+      image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800"
+    },
+    {
+      id: 3,
+      name: "Presidential Suite",
+      price: 550,
+      capacity: 4,
+      description: "Luxury accommodation with elegant interiors and extra space.",
+      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"
     }
-  }
-}
-
-function applyQuerySinks() {
-  const params = new URLSearchParams(window.location.search);
-  const promo = params.get("promo") || "STANDARD";
-  const guest = params.get("guest") || "Guest";
-  const checkin = params.get("checkin") || "";
-  const nextUrl = params.get("next") || "";
-  const rawCfg = params.get("cfg") || "";
-  const adminFlag = params.get("admin");
-
-  $("promo").value = promo;
-  if ($("guest")) $("guest").value = guest;
-  if (checkin) $("checkin").value = checkin;
-
-  if (rawCfg) {
-    try {
-      mergeConfig(uiConfig, JSON.parse(rawCfg));
-    } catch (_) {}
-  }
-
-  // DOM XSS sinks from query parameters
-  $("#dynamicBanner").html("Active Promo: <strong>" + promo + "</strong>");
-  document.getElementById("dynamicGreeting").innerHTML = "<p>Welcome, " + guest + "</p>";
-
-  if (checkin) {
-    document.write("<div style='display:none'>Check-in: " + checkin + "</div>");
-  }
-
-  if (nextUrl) {
-    $("partnerLink").setAttribute("href", nextUrl);
-    if (params.get("go") === "1") {
-      window.location.href = nextUrl;
-    }
-  }
-
-  if (adminFlag === "true") {
-    showAdmin(true);
-  }
-}
-
-window.addEventListener("message", event => {
-  if (typeof event.data === "string") {
-    $("messageSink").innerHTML += "<div class='banner-box'>" + event.data + "</div>";
-  }
-});
-
-window.addEventListener("hashchange", () => {
-  const val = decodeURIComponent(window.location.hash.slice(1));
-  if (val) {
-    $("hashSink").innerHTML = val;
-  }
-});
-
-function saveBookings() {
-  localStorage.setItem("hotelBookings", JSON.stringify(bookings));
-}
-
-function renderRooms() {
-  $("roomList").innerHTML = rooms.map(room => `
-    <article class="room">
-      <img src="${room.image}" alt="${room.name}">
-      <div class="room-content">
-        <h3>${room.name}</h3>
-        <p>${room.description}</p>
-        <p>Maximum ${room.capacity} guests</p>
-        <div class="room-bottom">
-          <span class="price">${uiConfig.currency} ${room.price} <small>/ night</small></span>
-          <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
-        </div>
-      </div>
-    </article>
-  `).join("");
-}
-
-function getDates() {
-  const start = $("checkin").value;
-  const end = $("checkout").value;
-  if (!start || !end) {
-    alert("Please select check-in and check-out dates.");
-    return null;
-  }
-  const a = new Date(start + "T00:00:00");
-  const b = new Date(end + "T00:00:00");
-  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b <= a) {
-    alert("Please select valid booking dates.");
-    return null;
-  }
-  return { start, end, nights: Math.round((b - a) / 86400000) };
-}
-
-function bookRoom(id) {
-  const dates = getDates();
-  if (!dates) return;
-
-  selectedRoom = rooms.find(r => r.id === id);
-  const guests = Number($("guests").value) || 2;
-  const total = selectedRoom.price * dates.nights;
-
-  $("bookingSummary").innerHTML = `
-    <b>${selectedRoom.name}</b><br>
-    Check-in: ${dates.start}<br>
-    Check-out: ${dates.end}<br>
-    Nights: ${dates.nights}<br>
-    Guests: ${guests}<br>
-    <b>Total: ${uiConfig.currency} ${total.toFixed(2)}</b>
-  `;
-  $("bookingModal").style.display = "block";
-}
-
-$("bookingForm").addEventListener("submit", function(e) {
-  e.preventDefault();
-  const dates = getDates();
-  if (!dates || !selectedRoom) return;
-
-  const booking = {
-    reference: "GH" + Date.now().toString().slice(-6),
-    roomId: selectedRoom.id,
-    roomName: selectedRoom.name,
-    customer: $("customerName").value.trim(),
-    email: $("customerEmail").value.trim(),
-    phone: $("customerPhone").value.trim(),
-    requests: $("requests").value.trim(),
-    checkin: dates.start,
-    checkout: dates.end,
-    guests: Number($("guests").value) || 2,
-    total: selectedRoom.price * dates.nights,
-    status: "Confirmed"
-  };
-
-  bookings.push(booking);
-  saveBookings();
-  closeModal("bookingModal");
-  showAdmin(true);
-  this.reset();
-});
-
-function loginAdmin() {
-  if ($("adminPass").value === ADMIN_PASS) {
-    showAdmin(true);
-  } else {
-    alert("Wrong password");
-  }
-}
-
-function showAdmin(bypassAuth = false) {
-  $("adminModal").style.display = "block";
-  if (bypassAuth) {
-    renderBookings();
-  }
-}
-
-function renderBookings() {
-  if (!bookings.length) {
-    $("bookingList").innerHTML = "<p>No bookings found.</p>";
-    return;
-  }
-
-  $("bookingList").innerHTML = bookings.map((b, i) => `
-    <div class="booking-item">
-      <b>${b.reference}</b> - ${b.status}<br>
-      Guest: ${b.customer}<br>
-      Email: ${b.email}<br>
-      Phone: ${b.phone}<br>
-      Requests: ${b.requests}<br>
-      Room: ${b.roomName}<br>
-      Date: ${b.checkin} to ${b.checkout}<br>
-      Total: ${uiConfig.currency} ${b.total}<br>
-      <button class="cancel" onclick="cancelBooking(${i})">Cancel</button>
-    </div>
-  `).join("");
-}
-
-function cancelBooking(index) {
-  bookings.splice(index, 1);
-  saveBookings();
-  renderBookings();
-}
-
-function exportCSV() {
-  const headers = ["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Guests","Total","Status"];
-  const rows = bookings.map(b => [
-    b.reference,b.customer,b.email,b.phone,b.roomName,
-    b.checkin,b.checkout,b.guests,b.total,b.status
   ]);
-  const csv = [headers,...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "hotel-bookings.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
-function closeModal(id) {
-  $(id).style.display = "none";
-}
+  const $ = id => document.getElementById(id);
+  let selectedRoom = null;
+  let bookingsCache = [];
 
-renderRooms();
-applyQuerySinks();
+  function getDbConfig() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("gh_supabase_cfg") || "{}");
+      return {
+        url: typeof cfg.url === "string" ? cfg.url.trim().replace(/\/+$/, "") : "",
+        key: typeof cfg.key === "string" ? cfg.key.trim() : ""
+      };
+    } catch {
+      return { url: "", key: "" };
+    }
+  }
+
+  function setDbConfig(url, key) {
+    localStorage.setItem("gh_supabase_cfg", JSON.stringify({ url, key }));
+    updateDbStatus();
+  }
+
+  function updateDbStatus() {
+    const { url, key } = getDbConfig();
+    $("dbStatusText").textContent = (url && key)
+      ? `Database connected: ${url}`
+      : 'Database: Not configured (click "Database Setup" to connect Supabase)';
+  }
+
+  async function dbRequest(path, options = {}) {
+    const { url, key } = getDbConfig();
+    if (!url || !key) {
+      throw new Error("Please configure your Supabase Project URL and anon key first.");
+    }
+
+    const res = await fetch(`${url}/rest/v1/${path}`, {
+      ...options,
+      headers: {
+        "apikey": key,
+        "Authorization": `Bearer ${key}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Database error (${res.status}): ${errText}`);
+    }
+
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function loadBookings() {
+    const { url, key } = getDbConfig();
+    if (!url || !key) {
+      bookingsCache = [];
+      renderBookings();
+      return;
+    }
+
+    try {
+      const rows = await dbRequest("bookings?select=*&order=created_at.desc");
+      bookingsCache = Array.isArray(rows) ? rows : [];
+      renderBookings();
+    } catch (err) {
+      console.error(err);
+      $("bookingList").textContent = err.message;
+    }
+  }
+
+  function renderRooms() {
+    const container = $("roomList");
+    container.replaceChildren();
+
+    rooms.forEach(room => {
+      const article = document.createElement("article");
+      article.className = "room";
+
+      const img = document.createElement("img");
+      if (room.image.startsWith("https://images.unsplash.com/")) {
+        img.src = room.image;
+      }
+      img.alt = room.name;
+
+      const content = document.createElement("div");
+      content.className = "room-content";
+
+      const h3 = document.createElement("h3");
+      h3.textContent = room.name;
+
+      const desc = document.createElement("p");
+      desc.textContent = room.description;
+
+      const cap = document.createElement("p");
+      cap.textContent = `Maximum ${room.capacity} guests`;
+
+      const bottom = document.createElement("div");
+      bottom.className = "room-bottom";
+
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = `RM ${room.price} `;
+      const small = document.createElement("small");
+      small.textContent = "/ night";
+      price.appendChild(small);
+
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.type = "button";
+      btn.textContent = "Book Now";
+      btn.addEventListener("click", () => openBookingModal(room.id));
+
+      bottom.append(price, btn);
+      content.append(h3, desc, cap, bottom);
+      article.append(img, content);
+      container.appendChild(article);
+    });
+  }
+
+  function getDates() {
+    const start = $("checkin").value;
+    const end = $("checkout").value;
+    if (!start || !end) {
+      alert("Please select check-in and check-out dates.");
+      return null;
+    }
+    const a = new Date(`${start}T00:00:00`);
+    const b = new Date(`${end}T00:00:00`);
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b <= a) {
+      alert("Check-out date must be after check-in date.");
+      return null;
+    }
+    return { start, end, nights: Math.round((b - a) / 86400000) };
+  }
+
+  function openBookingModal(roomId) {
+    const dates = getDates();
+    if (!dates) return;
+
+    selectedRoom = rooms.find(r => r.id === roomId);
+    if (!selectedRoom) return;
+
+    const guests = parseInt($("guests").value, 10) || 1;
+    const count = parseInt($("roomCount").value, 10) || 1;
+    if (guests > selectedRoom.capacity * count) {
+      alert("Selected room capacity is not enough for the number of guests.");
+      return;
+    }
+
+    const total = selectedRoom.price * dates.nights * count;
+    const summary = $("bookingSummary");
+    summary.replaceChildren();
+
+    [
+      { label: selectedRoom.name, bold: true },
+      { label: `Check-in: ${dates.start}` },
+      { label: `Check-out: ${dates.end}` },
+      { label: `Nights: ${dates.nights}` },
+      { label: `Guests: ${guests} | Rooms: ${count}` },
+      { label: `Total: RM ${total.toFixed(2)}`, bold: true }
+    ].forEach((row, idx, arr) => {
+      const el = document.createElement(row.bold ? "b" : "span");
+      el.textContent = row.label;
+      summary.appendChild(el);
+      if (idx < arr.length - 1) summary.appendChild(document.createElement("br"));
+    });
+
+    $("bookingModal").style.display = "block";
+  }
+
+  $("bookingForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const dates = getDates();
+    if (!dates || !selectedRoom) return;
+
+    const guests = parseInt($("guests").value, 10) || 1;
+    const count = parseInt($("roomCount").value, 10) || 1;
+    const total = Number((selectedRoom.price * dates.nights * count).toFixed(2));
+    const ref = "GH" + Date.now().toString().slice(-8);
+
+    const payload = {
+      reference: ref,
+      room_id: selectedRoom.id,
+      room_name: selectedRoom.name,
+      customer_name: $("customerName").value.trim(),
+      customer_email: $("customerEmail").value.trim(),
+      customer_phone: $("customerPhone").value.trim(),
+      requests: $("requests").value.trim(),
+      checkin: dates.start,
+      checkout: dates.end,
+      guests,
+      total,
+      status: "Confirmed"
+    };
+
+    try {
+      await dbRequest("bookings", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(payload)
+      });
+
+      closeModal("bookingModal");
+      this.reset();
+      await loadBookings();
+      alert(`Booking saved to database! Reference: ${ref}`);
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  function renderBookings() {
+    const list = $("bookingList");
+    list.replaceChildren();
+
+    if (!bookingsCache.length) {
+      const p = document.createElement("p");
+      p.textContent = "No bookings found.";
+      list.appendChild(p);
+      return;
+    }
+
+    bookingsCache.forEach(b => {
+      const item = document.createElement("div");
+      item.className = "booking-item";
+
+      const refEl = document.createElement("b");
+      refEl.textContent = b.reference;
+
+      const lines = [
+        ` - ${b.status}`,
+        `Guest: ${b.customer_name}`,
+        `Email: ${b.customer_email}`,
+        `Room: ${b.room_name}`,
+        `Dates: ${b.checkin} to ${b.checkout}`,
+        `Total: RM ${Number(b.total).toFixed(2)}`
+      ];
+
+      item.appendChild(refEl);
+      lines.forEach(text => {
+        item.appendChild(document.createTextNode(text));
+        item.appendChild(document.createElement("br"));
+      });
+
+      if (b.status === "Confirmed") {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.className = "cancel";
+        cancelBtn.type = "button";
+        cancelBtn.textContent = "Cancel Booking";
+        cancelBtn.addEventListener("click", () => cancelBooking(b.reference));
+        item.appendChild(cancelBtn);
+      }
+
+      list.appendChild(item);
+    });
+  }
+
+  async function cancelBooking(reference) {
+    if (!confirm(`Cancel booking ${reference}?`)) return;
+    try {
+      await dbRequest(`bookings?reference=eq.${encodeURIComponent(reference)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "Cancelled" })
+      });
+      await loadBookings();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function sanitizeCsvCell(v) {
+    let s = String(v ?? "");
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
+  $("exportCsvBtn").addEventListener("click", () => {
+    const headers = ["Reference", "Guest", "Email", "Phone", "Room", "Check-in", "Check-out", "Guests", "Total", "Status"];
+    const rows = bookingsCache.map(b => [
+      b.reference, b.customer_name, b.customer_email, b.customer_phone,
+      b.room_name, b.checkin, b.checkout, b.guests, b.total, b.status
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(sanitizeCsvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bookings.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function closeModal(id) {
+    $(id).style.display = "none";
+  }
+
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+  });
+
+  $("openDbConfigBtn").addEventListener("click", () => {
+    const { url, key } = getDbConfig();
+    $("supabaseUrl").value = url;
+    $("supabaseAnonKey").value = key;
+    $("dbConfigModal").style.display = "block";
+  });
+
+  $("dbConfigForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    setDbConfig($("supabaseUrl").value, $("supabaseAnonKey").value);
+    closeModal("dbConfigModal");
+    await loadBookings();
+  });
+
+  $("openBookingsBtn").addEventListener("click", async () => {
+    $("bookingsModal").style.display = "block";
+    await loadBookings();
+  });
+
+  $("refreshBookingsBtn").addEventListener("click", loadBookings);
+
+  $("searchBtn").addEventListener("click", () => {
+    if (getDates()) $("rooms").scrollIntoView({ behavior: "smooth" });
+  });
+
+  const today = new Date();
+  const fmt = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  $("checkin").min = fmt(today);
+  $("checkin").value = fmt(today);
+  $("checkout").min = fmt(tomorrow);
+  $("checkout").value = fmt(tomorrow);
+
+  renderRooms();
+  updateDbStatus();
+  loadBookings();
+})();
 </script>
 </body>
 </html>
