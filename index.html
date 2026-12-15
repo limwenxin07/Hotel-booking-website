@@ -4,10 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Grand Horizon Hotel | Book Your Stay</title>
-
-<!-- VULNERABILITY 1: Outdated/Vulnerable JS Library (Triggers ZAP Vulnerable JS Library High/Medium Alert) -->
 <script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
-
 <style>
 :root {
   --navy:#14283e;
@@ -35,7 +32,7 @@ nav {display:flex;gap:22px;align-items:center}
 nav a {color:white;text-decoration:none;font-size:14px}
 nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor:pointer}
 .hero {
-  min-height:420px;
+  min-height:380px;
   background:linear-gradient(#10233780,#102337a8),
   url('https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600') center/cover;
   display:flex;
@@ -51,7 +48,7 @@ nav button {background:var(--gold);color:white;border:0;padding:10px 16px;cursor
 .search {
   background:white;
   padding:22px;
-  margin:-35px auto 45px;
+  margin:-35px auto 30px;
   position:relative;
   width:90%;
   max-width:1050px;
@@ -75,13 +72,12 @@ main {max-width:1150px;margin:auto;padding:0 20px 50px}
 .section-title {margin-bottom:25px}
 .section-title h2 {font-size:29px;margin-bottom:8px}
 .section-title p {color:#778}
-.promo-banner {
-  background:#fff3cd;
-  border:1px solid #ffeeba;
-  padding:12px 18px;
+.banner-box {
+  background:#fff8e6;
+  border:1px solid #e6cfa0;
+  padding:14px 18px;
   border-radius:6px;
   margin-bottom:20px;
-  font-size:14px;
 }
 .rooms {
   display:grid;
@@ -134,7 +130,6 @@ footer {
   text-align:center;padding:30px;
   font-size:13px;line-height:2;
 }
-.notice {font-size:12px;color:#777;margin-top:12px}
 @media(max-width:750px) {
   .search {grid-template-columns:1fr 1fr}
   .rooms {grid-template-columns:1fr}
@@ -150,11 +145,10 @@ footer {
 <header>
   <div class="logo">GRAND <span>HORIZON</span></div>
   <nav>
-    <a href="#home">Home</a>
-    <a href="#rooms">Rooms</a>
-    <a href="#contact">Contact</a>
-    <!-- VULNERABILITY 2: Broken Access Control via URL parameter (?admin=true) -->
-    <a href="?admin=false" id="adminLink" style="background:#c69b5c;padding:10px 16px;">My Bookings / Admin</a>
+    <a href="?tab=home#home">Home</a>
+    <a href="?tab=rooms#rooms">Rooms</a>
+    <a href="?promo=VIP10&guest=Guest#contact">Offers</a>
+    <a href="?admin=true">My Bookings / Admin</a>
   </nav>
 </header>
 
@@ -163,35 +157,29 @@ footer {
   <p>Your perfect stay begins with us.</p>
 </section>
 
-<!-- VULNERABILITY 3: GET Form reflecting parameters into DOM (ZAP Active Scanner targets GET inputs) -->
 <form class="search" method="GET" action="">
   <div class="field">
     <label>CHECK-IN</label>
-    <input type="date" id="checkin" name="checkin">
+    <input type="text" id="checkin" name="checkin" value="2026-12-20">
   </div>
   <div class="field">
     <label>CHECK-OUT</label>
-    <input type="date" id="checkout" name="checkout">
+    <input type="text" id="checkout" name="checkout" value="2026-12-21">
   </div>
   <div class="field">
-    <label>GUESTS</label>
-    <select id="guests" name="guests">
-      <option value="1">1 Guest</option>
-      <option value="2" selected>2 Guests</option>
-      <option value="3">3 Guests</option>
-      <option value="4">4 Guests</option>
-    </select>
+    <label>GUEST NAME</label>
+    <input type="text" id="guest" name="guest" value="Visitor">
   </div>
   <div class="field">
-    <label>PROMO / SEARCH</label>
-    <input type="text" id="promo" name="promo" placeholder="Enter promo code">
+    <label>PROMO CODE</label>
+    <input type="text" id="promo" name="promo" value="HORIZON">
   </div>
   <button class="btn" type="submit">Search</button>
 </form>
 
 <main>
-  <!-- Sink for Reflected DOM XSS -->
-  <div id="promoOutput"></div>
+  <div id="dynamicBanner" class="banner-box"></div>
+  <div id="dynamicGreeting"></div>
 
   <section id="rooms">
     <div class="section-title">
@@ -235,11 +223,6 @@ footer {
   <div class="modal-content">
     <span class="close" onclick="closeModal('adminModal')">&times;</span>
     <h2>Booking Management (Admin)</h2>
-    <!-- VULNERABILITY 4: Hardcoded Weak Credentials in Client Source -->
-    <div id="adminAuthBox">
-      <input type="password" id="adminPass" placeholder="Admin Password (admin123)">
-      <button class="btn" onclick="loginAdmin()">Login</button>
-    </div>
     <div id="bookingList"></div>
     <button class="btn" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
   </div>
@@ -250,13 +233,10 @@ footer {
   <p>Luxury • Comfort • Hospitality</p>
   <p>Email: reservations@example.com</p>
   <p>© 2026 Grand Horizon Hotel. All rights reserved.</p>
-  <!-- Sink for Hash-based DOM XSS -->
-  <div id="footerNotice"></div>
+  <div id="hashSink"></div>
 </footer>
 
 <script>
-// Hardcoded weak credentials
-const ADMIN_USER = "admin";
 const ADMIN_PASS = "admin123";
 
 const rooms = [
@@ -284,144 +264,151 @@ let selectedRoom = null;
 let bookings = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
 const $ = id => document.getElementById(id);
 
-// HIGH RISK: DOM-Based XSS via URL Query Parameters (ZAP Active Scanner will inject <script> / onerror here)
-function handleURLParams() {
+function applyQuerySinks() {
   const params = new URLSearchParams(window.location.search);
-  const promo = params.get("promo");
-  const checkin = params.get("checkin");
-  const isAdmin = params.get("admin");
+  const promo = params.get("promo") || "STANDARD";
+  const guest = params.get("guest") || "Guest";
+  const checkin = params.get("checkin") || "";
+  const adminFlag = params.get("admin");
 
-  if (promo) {
-    // Direct unescaped sink into jQuery .html() / innerHTML -> Triggers High Risk DOM XSS
-    $("#promoOutput").html(`<div class="promo-banner">Applied Promo Code: <b>${promo}</b></div>`);
-  }
+  $("promo").value = promo;
+  $("guest").value = guest;
+  if (checkin) $("checkin").value = checkin;
 
+  // Direct HTML sink from query parameter
+  $("dynamicBanner").innerHTML = "Active Promo: <strong>" + promo + "</strong>";
+  document.getElementById("dynamicGreeting").innerHTML = "<p>Welcome, " + guest + "</p>";
+
+  // Direct document.write sink
   if (checkin) {
-    document.write("<!-- Searching for check-in: " + checkin + " -->");
+    document.write("<div style='display:none'>Check-in: " + checkin + "</div>");
   }
 
-  // Broken Access Control: Bypassing login simply by changing URL to ?admin=true
-  if (isAdmin === "true") {
-    showAdmin(true);
+  // Broken access control via URL param
+  if (adminFlag === "true") {
+    showAdmin();
   }
 }
 
-// HIGH RISK: DOM-Based XSS via URL Hash Fragment (#...)
 window.addEventListener("hashchange", () => {
-  const hashVal = decodeURIComponent(window.location.hash.substring(1));
-  if (hashVal) {
-    $("footerNotice").innerHTML = "Section: " + hashVal;
+  const val = decodeURIComponent(window.location.hash.slice(1));
+  if (val) {
+    $("hashSink").innerHTML = val;
   }
 });
 
 function saveBookings() {
- localStorage.setItem("hotelBookings", JSON.stringify(bookings));
+  localStorage.setItem("hotelBookings", JSON.stringify(bookings));
 }
 
 function renderRooms() {
- $("roomList").innerHTML = rooms.map(room => `
-  <article class="room">
-   <img src="${room.image}" alt="${room.name}">
-   <div class="room-content">
-    <h3>${room.name}</h3>
-    <p>${room.description}</p>
-    <p>Maximum ${room.capacity} guests</p>
-    <div class="room-bottom">
-     <span class="price">RM ${room.price} <small>/ night</small></span>
-     <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
-    </div>
-   </div>
-  </article>
- `).join("");
+  $("roomList").innerHTML = rooms.map(room => `
+    <article class="room">
+      <img src="${room.image}" alt="${room.name}">
+      <div class="room-content">
+        <h3>${room.name}</h3>
+        <p>${room.description}</p>
+        <p>Maximum ${room.capacity} guests</p>
+        <div class="room-bottom">
+          <span class="price">RM ${room.price} <small>/ night</small></span>
+          <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
+        </div>
+      </div>
+    </article>
+  `).join("");
 }
 
 function bookRoom(id) {
- selectedRoom = rooms.find(r => r.id === id);
- const start = $("checkin").value || "2026-12-20";
- const end = $("checkout").value || "2026-12-21";
- const guests = Number($("guests").value) || 2;
+  selectedRoom = rooms.find(r => r.id === id);
+  const start = $("checkin").value;
+  const end = $("checkout").value;
+  const guests = $("guest").value;
 
- $("bookingSummary").innerHTML = `
-  <b>${selectedRoom.name}</b><br>
-  Check-in: ${start}<br>
-  Check-out: ${end}<br>
-  Guests: ${guests}<br>
-  <b>Total: RM ${selectedRoom.price.toFixed(2)}</b>
- `;
- $("bookingModal").style.display = "block";
+  $("bookingSummary").innerHTML = `
+    <b>${selectedRoom.name}</b><br>
+    Check-in: ${start}<br>
+    Check-out: ${end}<br>
+    Guest: ${guests}<br>
+    <b>Total: RM ${selectedRoom.price.toFixed(2)}</b>
+  `;
+  $("bookingModal").style.display = "block";
 }
 
-// HIGH RISK: Stored DOM XSS (Unescaped customer name, email, and requests rendered into Admin panel)
 $("bookingForm").addEventListener("submit", function(e) {
- e.preventDefault();
- const booking = {
-  reference: "GH" + Date.now().toString().slice(-6),
-  roomId: selectedRoom.id,
-  roomName: selectedRoom.name,
-  customer: $("customerName").value,
-  email: $("customerEmail").value,
-  phone: $("customerPhone").value,
-  requests: $("requests").value,
-  checkin: $("checkin").value || "2026-12-20",
-  checkout: $("checkout").value || "2026-12-21",
-  total: selectedRoom.price,
-  status: "Confirmed"
- };
+  e.preventDefault();
+  const booking = {
+    reference: "GH" + Date.now().toString().slice(-6),
+    roomId: selectedRoom.id,
+    roomName: selectedRoom.name,
+    customer: $("customerName").value,
+    email: $("customerEmail").value,
+    phone: $("customerPhone").value,
+    requests: $("requests").value,
+    checkin: $("checkin").value,
+    checkout: $("checkout").value,
+    total: selectedRoom.price,
+    status: "Confirmed"
+  };
 
- bookings.push(booking);
- saveBookings();
- closeModal("bookingModal");
- showAdmin(true);
- this.reset();
+  bookings.push(booking);
+  saveBookings();
+  closeModal("bookingModal");
+  showAdmin();
+  this.reset();
 });
 
-function loginAdmin() {
- if ($("adminPass").value === ADMIN_PASS) {
-  showAdmin(true);
- } else {
-  alert("Wrong password");
- }
-}
-
-function showAdmin(bypassAuth = false) {
- $("adminModal").style.display = "block";
- if (bypassAuth) {
+function showAdmin() {
   renderBookings();
- }
+  $("adminModal").style.display = "block";
 }
 
-// Unsanitized innerHTML rendering of stored user inputs -> Triggers Stored DOM XSS in ZAP
 function renderBookings() {
- if (!bookings.length) {
-  $("bookingList").innerHTML = "<p>No bookings found.</p>";
-  return;
- }
+  if (!bookings.length) {
+    $("bookingList").innerHTML = "<p>No bookings found.</p>";
+    return;
+  }
 
- $("bookingList").innerHTML = bookings.map((b, i) => `
-  <div class="booking-item">
-   <b>${b.reference}</b> - ${b.status}<br>
-   Guest: ${b.customer}<br>
-   Email: ${b.email}<br>
-   Requests: ${b.requests}<br>
-   Room: ${b.roomName}<br>
-   Total: RM ${b.total}<br>
-   <button class="cancel" onclick="cancelBooking(${i})">Cancel</button>
-  </div>
- `).join("");
+  $("bookingList").innerHTML = bookings.map((b, i) => `
+    <div class="booking-item">
+      <b>${b.reference}</b> - ${b.status}<br>
+      Guest: ${b.customer}<br>
+      Email: ${b.email}<br>
+      Requests: ${b.requests}<br>
+      Room: ${b.roomName}<br>
+      Total: RM ${b.total}<br>
+      <button class="cancel" onclick="cancelBooking(${i})">Cancel</button>
+    </div>
+  `).join("");
 }
 
 function cancelBooking(index) {
- bookings.splice(index, 1);
- saveBookings();
- renderBookings();
+  bookings.splice(index, 1);
+  saveBookings();
+  renderBookings();
+}
+
+function exportCSV() {
+  const headers = ["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Total","Status"];
+  const rows = bookings.map(b => [
+    b.reference,b.customer,b.email,b.phone,b.roomName,
+    b.checkin,b.checkout,b.total,b.status
+  ]);
+  const csv = [headers,...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "hotel-bookings.csv";
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function closeModal(id) {
- $(id).style.display = "none";
+  $(id).style.display = "none";
 }
 
 renderRooms();
-handleURLParams();
+applyQuerySinks();
 </script>
 </body>
 </html>
