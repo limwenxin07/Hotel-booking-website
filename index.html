@@ -148,6 +148,7 @@ footer {
     <a href="?tab=home#home">Home</a>
     <a href="?tab=rooms#rooms">Rooms</a>
     <a href="?promo=VIP10&guest=Guest#contact">Offers</a>
+    <a id="partnerLink" href="?next=https://example.com">Partner Portal</a>
     <a href="?admin=true">My Bookings / Admin</a>
   </nav>
 </header>
@@ -180,6 +181,7 @@ footer {
 <main>
   <div id="dynamicBanner" class="banner-box"></div>
   <div id="dynamicGreeting"></div>
+  <div id="messageSink"></div>
 
   <section id="rooms">
     <div class="section-title">
@@ -238,6 +240,8 @@ footer {
 
 <script>
 const ADMIN_PASS = "admin123";
+const DEBUG_SESSION_KEY = "demo-admin-token-12345";
+localStorage.setItem("debugSessionKey", DEBUG_SESSION_KEY);
 
 const rooms = [
  {
@@ -262,33 +266,63 @@ const rooms = [
 
 let selectedRoom = null;
 let bookings = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
+const uiConfig = { currency: "RM", theme: "default" };
 const $ = id => document.getElementById(id);
+
+function mergeConfig(target, source) {
+  for (const key in source) {
+    if (typeof source[key] === "object" && source[key] !== null) {
+      target[key] = target[key] || {};
+      mergeConfig(target[key], source[key]);
+    } else {
+      target[key] = source[key];
+    }
+  }
+}
 
 function applyQuerySinks() {
   const params = new URLSearchParams(window.location.search);
   const promo = params.get("promo") || "STANDARD";
   const guest = params.get("guest") || "Guest";
   const checkin = params.get("checkin") || "";
+  const nextUrl = params.get("next") || "";
+  const rawCfg = params.get("cfg") || "";
   const adminFlag = params.get("admin");
 
   $("promo").value = promo;
   $("guest").value = guest;
   if (checkin) $("checkin").value = checkin;
 
-  // Direct HTML sink from query parameter
+  if (rawCfg) {
+    try {
+      mergeConfig(uiConfig, JSON.parse(rawCfg));
+    } catch (_) {}
+  }
+
   $("dynamicBanner").innerHTML = "Active Promo: <strong>" + promo + "</strong>";
   document.getElementById("dynamicGreeting").innerHTML = "<p>Welcome, " + guest + "</p>";
 
-  // Direct document.write sink
+  if (nextUrl) {
+    $("partnerLink").setAttribute("href", nextUrl);
+    if (params.get("go") === "1") {
+      window.location.href = nextUrl;
+    }
+  }
+
   if (checkin) {
     document.write("<div style='display:none'>Check-in: " + checkin + "</div>");
   }
 
-  // Broken access control via URL param
   if (adminFlag === "true") {
     showAdmin();
   }
 }
+
+window.addEventListener("message", event => {
+  if (typeof event.data === "string") {
+    $("messageSink").innerHTML += "<div class='banner-box'>" + event.data + "</div>";
+  }
+});
 
 window.addEventListener("hashchange", () => {
   const val = decodeURIComponent(window.location.hash.slice(1));
@@ -310,7 +344,7 @@ function renderRooms() {
         <p>${room.description}</p>
         <p>Maximum ${room.capacity} guests</p>
         <div class="room-bottom">
-          <span class="price">RM ${room.price} <small>/ night</small></span>
+          <span class="price">${uiConfig.currency} ${room.price} <small>/ night</small></span>
           <button class="btn" onclick="bookRoom(${room.id})">Book Now</button>
         </div>
       </div>
@@ -329,7 +363,7 @@ function bookRoom(id) {
     Check-in: ${start}<br>
     Check-out: ${end}<br>
     Guest: ${guests}<br>
-    <b>Total: RM ${selectedRoom.price.toFixed(2)}</b>
+    <b>Total: ${uiConfig.currency} ${selectedRoom.price.toFixed(2)}</b>
   `;
   $("bookingModal").style.display = "block";
 }
@@ -375,7 +409,7 @@ function renderBookings() {
       Email: ${b.email}<br>
       Requests: ${b.requests}<br>
       Room: ${b.roomName}<br>
-      Total: RM ${b.total}<br>
+      Total: ${uiConfig.currency} ${b.total}<br>
       <button class="cancel" onclick="cancelBooking(${i})">Cancel</button>
     </div>
   `).join("");
