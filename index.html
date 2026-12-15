@@ -130,6 +130,7 @@ footer {
   text-align:center;padding:30px;
   font-size:13px;line-height:2;
 }
+.notice {font-size:12px;color:#777;margin-top:12px}
 @media(max-width:750px) {
   .search {grid-template-columns:1fr 1fr}
   .rooms {grid-template-columns:1fr}
@@ -168,11 +169,16 @@ footer {
     <input type="text" id="checkout" name="checkout" value="2026-12-21">
   </div>
   <div class="field">
-    <label>GUEST NAME</label>
-    <input type="text" id="guest" name="guest" value="Visitor">
+    <label>GUESTS</label>
+    <select id="guests" name="guests">
+      <option value="1">1 Guest</option>
+      <option value="2" selected>2 Guests</option>
+      <option value="3">3 Guests</option>
+      <option value="4">4 Guests</option>
+    </select>
   </div>
   <div class="field">
-    <label>PROMO CODE</label>
+    <label>PROMO / SEARCH</label>
     <input type="text" id="promo" name="promo" value="HORIZON">
   </div>
   <button class="btn" type="submit">Search</button>
@@ -218,6 +224,7 @@ footer {
         <button class="btn" type="submit">Confirm Booking</button>
       </div>
     </form>
+    <p class="notice">Demo booking only. No payment is collected.</p>
   </div>
 </div>
 
@@ -225,8 +232,13 @@ footer {
   <div class="modal-content">
     <span class="close" onclick="closeModal('adminModal')">&times;</span>
     <h2>Booking Management (Admin)</h2>
+    <div id="adminAuthBox" style="margin-bottom:14px;">
+      <input type="password" id="adminPass" placeholder="Admin Password (admin123)">
+      <button class="btn" type="button" onclick="loginAdmin()">Login</button>
+    </div>
+    <p class="notice">Bookings saved in this browser only.</p>
     <div id="bookingList"></div>
-    <button class="btn" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
+    <button class="btn" type="button" onclick="exportCSV()" style="margin-top:18px">Export CSV</button>
   </div>
 </div>
 
@@ -290,7 +302,7 @@ function applyQuerySinks() {
   const adminFlag = params.get("admin");
 
   $("promo").value = promo;
-  $("guest").value = guest;
+  if ($("guest")) $("guest").value = guest;
   if (checkin) $("checkin").value = checkin;
 
   if (rawCfg) {
@@ -299,8 +311,13 @@ function applyQuerySinks() {
     } catch (_) {}
   }
 
-  $("dynamicBanner").innerHTML = "Active Promo: <strong>" + promo + "</strong>";
+  // DOM XSS sinks from query parameters
+  $("#dynamicBanner").html("Active Promo: <strong>" + promo + "</strong>");
   document.getElementById("dynamicGreeting").innerHTML = "<p>Welcome, " + guest + "</p>";
+
+  if (checkin) {
+    document.write("<div style='display:none'>Check-in: " + checkin + "</div>");
+  }
 
   if (nextUrl) {
     $("partnerLink").setAttribute("href", nextUrl);
@@ -309,12 +326,8 @@ function applyQuerySinks() {
     }
   }
 
-  if (checkin) {
-    document.write("<div style='display:none'>Check-in: " + checkin + "</div>");
-  }
-
   if (adminFlag === "true") {
-    showAdmin();
+    showAdmin(true);
   }
 }
 
@@ -352,48 +365,81 @@ function renderRooms() {
   `).join("");
 }
 
-function bookRoom(id) {
-  selectedRoom = rooms.find(r => r.id === id);
+function getDates() {
   const start = $("checkin").value;
   const end = $("checkout").value;
-  const guests = $("guest").value;
+  if (!start || !end) {
+    alert("Please select check-in and check-out dates.");
+    return null;
+  }
+  const a = new Date(start + "T00:00:00");
+  const b = new Date(end + "T00:00:00");
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b <= a) {
+    alert("Please select valid booking dates.");
+    return null;
+  }
+  return { start, end, nights: Math.round((b - a) / 86400000) };
+}
+
+function bookRoom(id) {
+  const dates = getDates();
+  if (!dates) return;
+
+  selectedRoom = rooms.find(r => r.id === id);
+  const guests = Number($("guests").value) || 2;
+  const total = selectedRoom.price * dates.nights;
 
   $("bookingSummary").innerHTML = `
     <b>${selectedRoom.name}</b><br>
-    Check-in: ${start}<br>
-    Check-out: ${end}<br>
-    Guest: ${guests}<br>
-    <b>Total: ${uiConfig.currency} ${selectedRoom.price.toFixed(2)}</b>
+    Check-in: ${dates.start}<br>
+    Check-out: ${dates.end}<br>
+    Nights: ${dates.nights}<br>
+    Guests: ${guests}<br>
+    <b>Total: ${uiConfig.currency} ${total.toFixed(2)}</b>
   `;
   $("bookingModal").style.display = "block";
 }
 
 $("bookingForm").addEventListener("submit", function(e) {
   e.preventDefault();
+  const dates = getDates();
+  if (!dates || !selectedRoom) return;
+
   const booking = {
     reference: "GH" + Date.now().toString().slice(-6),
     roomId: selectedRoom.id,
     roomName: selectedRoom.name,
-    customer: $("customerName").value,
-    email: $("customerEmail").value,
-    phone: $("customerPhone").value,
-    requests: $("requests").value,
-    checkin: $("checkin").value,
-    checkout: $("checkout").value,
-    total: selectedRoom.price,
+    customer: $("customerName").value.trim(),
+    email: $("customerEmail").value.trim(),
+    phone: $("customerPhone").value.trim(),
+    requests: $("requests").value.trim(),
+    checkin: dates.start,
+    checkout: dates.end,
+    guests: Number($("guests").value) || 2,
+    total: selectedRoom.price * dates.nights,
     status: "Confirmed"
   };
 
   bookings.push(booking);
   saveBookings();
   closeModal("bookingModal");
-  showAdmin();
+  showAdmin(true);
   this.reset();
 });
 
-function showAdmin() {
-  renderBookings();
+function loginAdmin() {
+  if ($("adminPass").value === ADMIN_PASS) {
+    showAdmin(true);
+  } else {
+    alert("Wrong password");
+  }
+}
+
+function showAdmin(bypassAuth = false) {
   $("adminModal").style.display = "block";
+  if (bypassAuth) {
+    renderBookings();
+  }
 }
 
 function renderBookings() {
@@ -407,8 +453,10 @@ function renderBookings() {
       <b>${b.reference}</b> - ${b.status}<br>
       Guest: ${b.customer}<br>
       Email: ${b.email}<br>
+      Phone: ${b.phone}<br>
       Requests: ${b.requests}<br>
       Room: ${b.roomName}<br>
+      Date: ${b.checkin} to ${b.checkout}<br>
       Total: ${uiConfig.currency} ${b.total}<br>
       <button class="cancel" onclick="cancelBooking(${i})">Cancel</button>
     </div>
@@ -422,10 +470,10 @@ function cancelBooking(index) {
 }
 
 function exportCSV() {
-  const headers = ["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Total","Status"];
+  const headers = ["Reference","Customer","Email","Phone","Room","Check-in","Check-out","Guests","Total","Status"];
   const rows = bookings.map(b => [
     b.reference,b.customer,b.email,b.phone,b.roomName,
-    b.checkin,b.checkout,b.total,b.status
+    b.checkin,b.checkout,b.guests,b.total,b.status
   ]);
   const csv = [headers,...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
