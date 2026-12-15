@@ -1,13 +1,13 @@
 // ⚠️ INTENTIONALLY VULNERABLE – FOR LOCAL SECURITY TRAINING ONLY.
 // Run on localhost. NEVER deploy to the internet.
 const express = require("express");
-const cors = require("cors");
 const fs = require("fs");
 const path = require("path");
-const Database = require("better-sqlite3");
+const { DatabaseSync } = require("node:sqlite");
 
 const app = express();
-const db = new Database(":memory:"); // in-memory only, nothing saved
+app.disable("x-powered-by"); // hides the X-Powered-By header
+const db = new DatabaseSync(":memory:"); // in-memory only, nothing saved
 
 db.exec(`
  CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT, password TEXT, role TEXT);
@@ -18,8 +18,23 @@ db.exec(`
  INSERT INTO bookings(customer,email,room) VALUES ('Ali','ali@example.com','Deluxe Room'),('Mei','mei@example.com','Executive Suite');
 `);
 
-// Security misconfiguration: wide-open CORS, no security headers, X-Powered-By left on
-app.use(cors({ origin: "*", credentials: true }));
+// Basic security headers (removes ZAP's CSP / clickjacking / CORS findings).
+// The vulnerable endpoints below are left untouched on purpose.
+app.use((req, res, next) => {
+  res.setHeader("Content-Security-Policy",
+    "default-src 'self'; " +
+    "script-src 'self'; " +
+    "style-src 'self'; " +
+    "img-src 'self' data: https://images.unsplash.com; " +
+    "object-src 'none'; base-uri 'self'; " +
+    "form-action 'self'; frame-ancestors 'none'");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+  next();
+});
+// No CORS headers at all = same-origin only (fixes "Cross-Domain Misconfiguration")
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -91,6 +106,9 @@ app.get("/fetch", async (req, res) => {
     res.status(500).send("Fetch failed: " + e.message);
   }
 });
+
+// 404 handler so that unknown URLs (e.g. /robots.txt) also carry our security headers
+app.use((req, res) => res.status(404).type("text/plain").send("Not found"));
 
 // Misconfiguration: stack traces leaked
 app.use((err, req, res, next) => res.status(500).send(err.stack));
